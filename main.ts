@@ -2,7 +2,7 @@
 // One line: the day the world ends, and the short funny reason why.
 // The line is a fixed string, so every run writes byte-identical output.
 
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 // The prediction, chosen from three drafts for being the shortest,
@@ -26,8 +26,19 @@ function main(): void {
 
   const outDir = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
   mkdirSync(outDir, { recursive: true });
-  writeFileSync(join(outDir, "entry.txt"), ENTRY, "utf8");
-  console.log(`wrote entry.txt (${chars} chars)`);
+  const outPath = join(outDir, "entry.txt");
+  writeFileSync(outPath, ENTRY, "utf8");
+
+  // Read the file back and confirm it holds exactly the validated line:
+  // a partial or mangled write must fail loudly instead of shipping
+  // a broken entry to the judge.
+  const written = readFileSync(outPath, "utf8");
+  if (written !== ENTRY) {
+    throw new Error("entry.txt does not match the validated entry line");
+  }
+  console.log(
+    `wrote entry.txt (${chars} chars, ${Buffer.byteLength(written)} bytes, verified)`,
+  );
 }
 
 main();
